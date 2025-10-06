@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twilio Eligibility Testing - United Family Caregivers</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #1e40af;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #374151;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        .btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        .btn:hover {
+            background: #2563eb;
+        }
+        .btn-success {
+            background: #10b981;
+        }
+        .btn-success:hover {
+            background: #059669;
+        }
+        .btn-warning {
+            background: #f59e0b;
+        }
+        .btn-warning:hover {
+            background: #d97706;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .success {
+            background: #d1fae5;
+            border: 1px solid #10b981;
+            color: #065f46;
+        }
+        .error {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            color: #991b1b;
+        }
+        .info {
+            background: #dbeafe;
+            border: 1px solid #3b82f6;
+            color: #1e40af;
+        }
+        .credentials {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .credentials h3 {
+            margin-top: 0;
+            color: #92400e;
+        }
+        .test-section {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .test-section h3 {
+            margin-top: 0;
+            color: #374151;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📞 Twilio Eligibility Testing</h1>
+        <p style="text-align: center; color: #6b7280; margin-bottom: 30px;">
+            Test voice calls and SMS for Nevada Medicaid PCS eligibility verification
+        </p>
+
+        <div class="credentials">
+            <h3>🔑 Twilio Credentials</h3>
+            <p><strong>Account SID:</strong> AC94a0e6636f89ce64d5bfd75fe46fcef5</p>
+            <p><strong>Phone Number:</strong> +18662195986</p>
+            <p><strong>Status:</strong> Trial Account (verified numbers only)</p>
+        </div>
+
+        <div class="test-section">
+            <h3>📝 Test Data</h3>
+            <div class="form-group">
+                <label for="phoneNumber">Phone Number (verified):</label>
+                <input type="tel" id="phoneNumber" value="+17025551234" placeholder="+1234567890">
+            </div>
+            <div class="form-group">
+                <label for="clientName">Client Name:</label>
+                <input type="text" id="clientName" value="John Doe" placeholder="Client Name">
+            </div>
+            <div class="form-group">
+                <label for="medicaidId">Medicaid ID:</label>
+                <input type="text" id="medicaidId" value="NV123456789" placeholder="Nevada Medicaid ID">
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>📱 SMS Tests</h3>
+            <button class="btn btn-success" onclick="testSMS()">Send Eligibility SMS</button>
+            <button class="btn" onclick="testDirectSMS()">Send Direct SMS</button>
+            <button class="btn btn-warning" onclick="verifyPhone()">Verify Phone Number</button>
+        </div>
+
+        <div class="test-section">
+            <h3>📞 Voice Call Tests</h3>
+            <button class="btn btn-success" onclick="testCall()">Make Eligibility Call</button>
+            <button class="btn" onclick="testDirectCall()">Make Direct Call</button>
+            <button class="btn" onclick="checkCallStatus()">Check Call Status</button>
+        </div>
+
+        <div class="test-section">
+            <h3>🔐 Verification Tests</h3>
+            <div class="form-group">
+                <label for="verificationCode">Verification Code:</label>
+                <input type="text" id="verificationCode" placeholder="Enter code from SMS">
+            </div>
+            <button class="btn" onclick="checkVerification()">Check Verification Code</button>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:7010/api/voice';
+        let lastCallSid = null;
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = message;
+        }
+
+        function getTestData() {
+            return {
+                phoneNumber: document.getElementById('phoneNumber').value,
+                clientName: document.getElementById('clientName').value,
+                medicaidId: document.getElementById('medicaidId').value
+            };
+        }
+
+        async function testSMS() {
+            const data = getTestData();
+            showResult('Sending eligibility SMS...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/test-eligibility`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...data, testType: 'sms' })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showResult(`✅ SMS sent successfully!\nMessage SID: ${result.messageSid}\n\nCheck your phone for the message.`, 'success');
+                } else {
+                    showResult(`❌ SMS failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testDirectSMS() {
+            const data = getTestData();
+            const message = `Hello ${data.clientName}, this is United Family Caregivers. Your Medicaid ID ${data.medicaidId} is being processed for PCS eligibility. Reply YES to confirm or call 833-432-6588 for assistance.`;
+            
+            showResult('Sending direct SMS...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/send-sms`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phoneNumber: data.phoneNumber, message })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showResult(`✅ Direct SMS sent!\nMessage SID: ${result.messageSid}`, 'success');
+                } else {
+                    showResult(`❌ Direct SMS failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCall() {
+            const data = getTestData();
+            showResult('Making eligibility call...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/test-eligibility`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...data, testType: 'call' })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    lastCallSid = result.callSid;
+                    showResult(`✅ Call initiated successfully!\nCall SID: ${result.callSid}\n\nAnswer your phone to test the interactive menu.`, 'success');
+                } else {
+                    showResult(`❌ Call failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testDirectCall() {
+            const data = getTestData();
+            showResult('Making direct call...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/make-call`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    lastCallSid = result.callSid;
+                    showResult(`✅ Direct call initiated!\nCall SID: ${result.callSid}`, 'success');
+                } else {
+                    showResult(`❌ Direct call failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function checkCallStatus() {
+            if (!lastCallSid) {
+                showResult('❌ No call SID available. Make a call first.', 'error');
+                return;
+            }
+            
+            showResult('Checking call status...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/call-status/${lastCallSid}`);
+                const result = await response.json();
+                
+                showResult(`📊 Call Status:\n${JSON.stringify(result, null, 2)}`, 'info');
+            } catch (error) {
+                showResult(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function verifyPhone() {
+            const data = getTestData();
+            showResult('Sending verification code...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/verify-phone`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phoneNumber: data.phoneNumber })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showResult(`✅ Verification code sent!\nVerification SID: ${result.verificationSid}\n\nCheck your phone for the code and enter it below.`, 'success');
+                } else {
+                    showResult(`❌ Verification failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function checkVerification() {
+            const data = getTestData();
+            const code = document.getElementById('verificationCode').value;
+            
+            if (!code) {
+                showResult('❌ Please enter verification code', 'error');
+                return;
+            }
+            
+            showResult('Checking verification code...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/check-verification`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phoneNumber: data.phoneNumber, code })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showResult(`✅ Phone verified successfully!\nStatus: ${result.status}`, 'success');
+                } else {
+                    showResult(`❌ Verification failed: ${result.message}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-focus phone number field
+        document.getElementById('phoneNumber').focus();
+    </script>
+</body>
+</html>

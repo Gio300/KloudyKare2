@@ -1,0 +1,19 @@
+{
+  "name": "kloudyapp",
+  "version": "1.0.0",
+  "description": "A comprehensive healthcare management platform built with Docker containers, AI-powered assistance, and phase-gated deployment.",
+  "main": "simple-chat-server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.12.2",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "sqlite3": "^5.1.7",
+    "twilio": "^5.10.0"
+  }
+}
